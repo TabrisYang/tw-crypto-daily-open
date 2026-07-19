@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#
+#  防呆網 —— 阻止你把 token 意外 commit 進去
+#
+#  最常見的洩漏方式不是被駭，是自己手滑：
+#    「我先把 token 貼進程式碼測一下」→ 忘記刪 → git commit -am "測試" → push
+#  這個 hook 會在 commit 前掃過所有變更，發現像 token 的字串就擋下來。
+#
+#  由 setup.sh 自動安裝。手動安裝：git config core.hooksPath .githooks
+#
+set -uo pipefail
+
+RED=$'\033[31m'; YLW=$'\033[33m'; BOLD=$'\033[1m'; RST=$'\033[0m'
+FOUND=0
+
+report() {
+  if [ "$FOUND" -eq 0 ]; then
+    printf "\n${RED}${BOLD}✗ 偵測到疑似機密資訊，已阻止 commit${RST}\n\n"
+  fi
+  FOUND=1
+  printf "  ${YLW}%s${RST}\n    %s\n\n" "$1" "$2"
+}
+
+# 只掃即將 commit 的內容
+FILES=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$FILES" ] && exit 0
+
+for f in $FILES; do
+  [ -f "$f" ] || continue
+  # 跳過二進位檔與這支 hook 本身
+  case "$f" in
+    .githooks/pre-commit|*.png|*.jpg|*.gif|*.pdf|*.zip) continue ;;
+  esac
+
+  # 濾掉明顯是「說明文件裡的假範例」的行，避免誤判自己的文件：
+  #   - 含 EXAMPLE / example / 範例 / 佔位符 <...> 的行
+  #   - 行首是註解且含「像」「格式」等字樣
+  CONTENT=$(git show ":$f" 2>/dev/null \
+            | grep -vE 'EXAMPLE|example|範例|填入|佔位|placeholder|<[^>]+>' ) || continue
+
+  # Claude Code OAuth token
+  echo "$CONTENT" | grep -qE 'sk-ant-[A-Za-z0-9_-]{20,}' \
+    && report "$f" "含有 Anthropic token（sk-ant-…）"
+
+  # Telegram bot token：數字:字母數字
+  echo "$CONTENT" | grep -qE '[0-9]{8,12}:AA[A-Za-z0-9_-]{30,}' \
+    && report "$f" "含有 Telegram bot token"
+
+  # GitHub token
+  echo "$CONTENT" | grep -qE 'gh[pousr]_[A-Za-z0-9]{30,}' \
+    && report "$f" "含有 GitHub token"
+
+  # 泛用：把密碼/金鑰直接寫成常數（值必須是實際內容，不是空的或佔位符）
+  echo "$CONTENT" | grep -qiE '(password|passwd|secret|api_?key|token)[[:space:]]*=[[:space:]]*["'"'"'][A-Za-z0-9_.:/-]{16,}["'"'"']' \
+    && report "$f" "疑似把密碼／金鑰寫死在程式碼裡"
+done
+
+# .env 一律不准進版控
+echo "$FILES" | grep -qE '(^|/)\.env$' \
+  && report ".env" "這個檔案不該進版控（已列在 .gitignore）"
+
+if [ "$FOUND" -eq 1 ]; then
+  cat <<'HELP'
+  ────────────────────────────────────────────────
+  怎麼處理：
+
+    1. 把程式碼裡的 token 拿掉，改用環境變數：
+         token = os.environ["TELEGRAM_BOT_TOKEN"]
+
+    2. 真正的值放在 GitHub Secrets（不進版控）：
+         gh secret set TELEGRAM_BOT_TOKEN
+
+    3. 本機測試就放 .env（已被 .gitignore 擋住）
+
+  如果你確定這是誤判，可以用：
+      git commit --no-verify
+  ────────────────────────────────────────────────
+HELP
+  exit 1
+fi
+
+exit 0

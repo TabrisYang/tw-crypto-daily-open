@@ -1,0 +1,16 @@
+# 版本鎖死（供應鏈防護）
+#
+# 不鎖版本的話，某天某個套件被下毒、發布惡意新版，
+# workflow 會自動裝進去 —— 而它跟你的 token 跑在同一台機器上。
+# 鎖死之後，只有你主動改這個檔案才會升級。
+#
+# 想升級：改版本號 → 本機跑一次 python3 scripts/fetch_data.py 確認沒問題 → push
+requests==2.32.3
+PyYAML==6.0.2
+# yfinance 0.2.54 起改用 curl_cffi 模擬瀏覽器指紋，
+# 大幅降低 Yahoo 對雲端 IP（GitHub Actions）的 429 封鎖 → macro/tw_index 存活率關鍵
+yfinance==0.2.65
+curl_cffi==0.11.1
+pandas==2.2.3
+# 雲端出圖（零 JS 報告）：圖表在 CI 端畫成 PNG 內嵌，手機任何預覽器都能顯示
+matplotlib==3.10.9

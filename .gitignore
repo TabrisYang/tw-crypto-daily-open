@@ -1,0 +1,22 @@
+# ── 機密：絕對不能進版控 ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+credentials.json
+
+# ── 每天重新產生，不需要版控 ──
+# ⚠ reports/data.json 絕對不能加回這裡：它是「昨日快取」的載體，
+#   來源失敗回退、期貨未平倉逐日累積、基本面缺欄補齊全都靠它被 commit 才能運作。
+#   （2026-07-15 教訓：它被 ignore 導致快取機制上線多日從未生效。）
+reports/analysis.json
+reports/email.html
+
+# ── 雜物 ──
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/

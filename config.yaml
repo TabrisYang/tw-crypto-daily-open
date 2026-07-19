@@ -1,0 +1,53 @@
+# ============================================================
+#  每日財經報告設定檔  —  改這個檔案就好，不用碰程式碼
+#  改完 git commit + push，隔天早上就生效
+# ============================================================
+
+# ---- 台股自選股（範例，請改成你自己的持股）----
+# 只要填代號。名稱與市場別（上市/上櫃）程式每天自動去證交所+櫃買中心查，
+# 不用你煩惱，也不怕哪天轉上市。後面的註解只是給你自己看的。
+taiwan_stocks:
+  - code: "2330"   # 台積電（範例）
+  - code: "2317"   # 鴻海（範例）
+  - code: "2454"   # 聯發科（範例）
+  # 想加就往下加一行 - code: "代號"；想減就刪一行。建議 5–12 檔。
+
+# ---- 加密貨幣自選 ----
+# 用 CoinGecko 的 id（不是代號）。查法：coingecko.com 搜尋該幣，
+# 網址 /coins/cardano 的 cardano 就是 id。
+crypto:
+  - bitcoin        # BTC
+  - ethereum       # ETH
+  - cardano        # ADA
+  - polkadot       # DOT
+  - dogecoin       # DOGE
+
+# ---- 大盤與跨市場（通常不用改）----
+macro_tickers:
+  "^GSPC": "S&P 500"
+  "^IXIC": "納斯達克"
+  "^SOX": "費城半導體"
+  "^VIX": "VIX 恐慌指數"
+  "^TNX": "美國10年期公債殖利率"
+  "DX-Y.NYB": "美元指數"
+  "TWD=X": "美元/台幣"
+  "GC=F": "黃金"
+  "CL=F": "原油(WTI)"
+
+# ---- 報告設定 ----
+report:
+  lookback_days: 90          # 圖表回看天數
+  timezone: "Asia/Taipei"
+  title: "台股 × 加密貨幣 每日晨報"
+
+# ---- 交付方式 ----
+# Telegram：預設。只需要 BOT_TOKEN 與 CHAT_ID 兩個 Secret，不用任何密碼。
+telegram:
+  enabled: true
+  send_report_file: true    # 除了摘要訊息，是否也推送完整 HTML 圖表報告
+
+# Email：預設關閉。要用的話設 enabled: true，並加上 GMAIL_USER / GMAIL_APP_PASSWORD 兩個 Secret。
+email:
+  enabled: false
+  to: "your-email@example.com"
+  subject_prefix: "📈 每日晨報"
